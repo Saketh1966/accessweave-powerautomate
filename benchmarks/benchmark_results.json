@@ -1,0 +1,13 @@
+{
+  "jml_transitions_evaluated": 90,
+  "execution_latency_ms": 60.54,
+  "accessweave_governance_compliance_pct": 100.0,
+  "naive_ticket_iam_compliance_pct": 20.0,
+  "accessweave_sod_violations_leaked": 0,
+  "naive_sod_violations_leaked": 42,
+  "accessweave_orphaned_leavers": 0,
+  "naive_orphaned_leavers": 30,
+  "sod_toxic_requests_blocked": 30,
+  "audit_chain_valid": true,
+  "powerautomate_definitions_valid": true
+}

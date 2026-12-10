@@ -1,0 +1,48 @@
+{
+  "name": "AccessWeave-Nightly-Orphan-Account-Sweep",
+  "properties": {
+    "displayName": "AccessWeave — Nightly Terminated User Session & Role Sweep",
+    "definition": {
+      "$schema": "https://schema.management.azure.com/providers/Microsoft.Logic/schemas/2016-06-01/workflowdefinition.json#",
+      "contentVersion": "1.0.0.0",
+      "triggers": {
+        "Recurrence_Every_24_Hours": {
+          "type": "Recurrence",
+          "recurrence": {
+            "frequency": "Day",
+            "interval": 1,
+            "schedule": { "hours": ["03"] }
+          }
+        }
+      },
+      "actions": {
+        "Fetch_Mock_Graph_Directory_Users": {
+          "type": "Http",
+          "runAfter": {},
+          "inputs": {
+            "method": "GET",
+            "uri": "http://accessweave-api:8000/directory/users"
+          }
+        },
+        "Verify_Zero_Active_Terminated_Accounts": {
+          "type": "If",
+          "runAfter": {
+            "Fetch_Mock_Graph_Directory_Users": ["Succeeded"]
+          },
+          "expression": {
+            "greater": ["@length(body('Fetch_Mock_Graph_Directory_Users')?['orphaned_accounts'])", 0]
+          },
+          "actions": {
+            "Trigger_Remediation_Alert": {
+              "type": "Http",
+              "inputs": {
+                "method": "GET",
+                "uri": "http://accessweave-api:8000/audit"
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

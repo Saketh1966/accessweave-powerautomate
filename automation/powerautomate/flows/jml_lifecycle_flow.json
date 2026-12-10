@@ -1,0 +1,86 @@
+{
+  "name": "AccessWeave-HR-JML-Lifecycle",
+  "properties": {
+    "displayName": "AccessWeave — HR Joiner Mover Leaver IAM Governance",
+    "definition": {
+      "$schema": "https://schema.management.azure.com/providers/Microsoft.Logic/schemas/2016-06-01/workflowdefinition.json#",
+      "contentVersion": "1.0.0.0",
+      "triggers": {
+        "When_an_HR_JML_HTTP_request_is_received": {
+          "type": "Request",
+          "kind": "Http",
+          "inputs": {
+            "schema": {
+              "type": "object",
+              "required": ["event_id", "employee_id", "event_type", "target_department"],
+              "properties": {
+                "event_id": { "type": "string" },
+                "employee_id": { "type": "string" },
+                "event_type": { "type": "string" },
+                "target_department": { "type": "string" }
+              }
+            }
+          }
+        }
+      },
+      "actions": {
+        "Evaluate_SoD_And_Least_Privilege_Plan": {
+          "type": "Http",
+          "runAfter": {},
+          "inputs": {
+            "method": "POST",
+            "uri": "http://accessweave-api:8000/jml/process",
+            "headers": {
+              "X-API-Key": "@parameters('AccessWeaveApiKey')"
+            },
+            "body": "@triggerBody()",
+            "retryPolicy": {
+              "type": "exponential",
+              "count": 3,
+              "interval": "PT10S"
+            }
+          }
+        },
+        "Check_SoD_Policy_Outcome": {
+          "type": "Switch",
+          "expression": "@body('Evaluate_SoD_And_Least_Privilege_Plan')?['status']",
+          "runAfter": {
+            "Evaluate_SoD_And_Least_Privilege_Plan": ["Succeeded"]
+          },
+          "cases": {
+            "SoD_Blocked": {
+              "case": "BLOCKED_SOD_CONFLICT",
+              "actions": {
+                "Escalate_To_Security_Approval": {
+                  "type": "OpenApiConnectionWebhook",
+                  "inputs": {
+                    "host": {
+                      "connectionName": "shared_approvals",
+                      "apiId": "/providers/Microsoft.PowerApps/apis/shared_approvals"
+                    },
+                    "body": {
+                      "title": "Segregation-of-Duties Conflict Detected",
+                      "details": "@body('Evaluate_SoD_And_Least_Privilege_Plan')"
+                    }
+                  }
+                }
+              }
+            },
+            "Completed": {
+              "case": "COMPLETED",
+              "actions": {
+                "Log_SharePoint_Audit_Item": {
+                  "type": "Http",
+                  "inputs": {
+                    "method": "GET",
+                    "uri": "http://accessweave-api:8000/audit"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

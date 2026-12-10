@@ -1,0 +1,10 @@
+services:
+  accessweave-api:
+    build: .
+    ports:
+      - "8000:8000"
+    environment:
+      ACCESSWEAVE_DB_PATH: /app/data/accessweave.db
+      ACCESSWEAVE_API_KEY: ${ACCESSWEAVE_API_KEY:-dev-accessweave-key-change-me}
+    volumes:
+      - ./data:/app/data
